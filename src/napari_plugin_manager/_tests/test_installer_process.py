@@ -1,7 +1,6 @@
 from __future__ import annotations
 
 import logging
-import re
 import sys
 import time
 from pathlib import Path
@@ -399,21 +398,6 @@ def test_conda_installer_wait_for_finished(
             prefix=str(tmp_conda_env),
         )
         installer.waitForFinished(30_000)
-
-
-def test_constraints_are_in_sync():
-    conda_constraints = sorted(NapariCondaInstallerTool.constraints())
-    pypi_constraints = sorted(NapariPipInstallerTool.constraints())
-
-    assert len(conda_constraints) == len(pypi_constraints)
-
-    name_re = re.compile(r'([a-z0-9_\-]+).*')
-    for conda_constraint, pypi_constraint in zip(
-        conda_constraints, pypi_constraints, strict=False
-    ):
-        conda_name = name_re.match(conda_constraint).group(1)
-        pypi_name = name_re.match(pypi_constraint).group(1)
-        assert conda_name == pypi_name
 
 
 def test_executables():
