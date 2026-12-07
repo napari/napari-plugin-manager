@@ -3,6 +3,7 @@ from __future__ import annotations
 import logging
 import sys
 import time
+from email.message import Message
 from pathlib import Path
 from types import MethodType
 from typing import TYPE_CHECKING
@@ -11,6 +12,7 @@ import pytest
 from qtpy.QtCore import QProcessEnvironment
 
 import napari_plugin_manager.base_qt_package_installer as bqpi
+import napari_plugin_manager.qt_package_installer as qpi
 from napari_plugin_manager.base_qt_package_installer import (
     AbstractInstallerTool,
     InstallerActions,
@@ -398,6 +400,28 @@ def test_conda_installer_wait_for_finished(
             prefix=str(tmp_conda_env),
         )
         installer.waitForFinished(30_000)
+
+
+def test_napari_deps_pins(monkeypatch: pytest.MonkeyPatch):
+    meta = Message()
+    for extra in ('pyside6', 'testing-extra'):
+        meta['Provides-Extra'] = extra
+    for req in (
+        'numpy>=1.25',
+        'dask[array]>=2022.1.1',  # extras stripped
+        'cachey',  # unpinned
+        'foo>=1; sys_platform == "no-such-platform"',
+        'PySide6>=6.8.3; extra == "pyside6"',
+        'tensorstore>=0.1; extra == "testing-extra"',  # dev extra
+    ):
+        meta['Requires-Dist'] = req
+    monkeypatch.setattr(qpi, 'metadata', lambda name: meta)
+
+    assert qpi._napari_deps_pins() == [
+        'numpy>=1.25',
+        'dask>=2022.1.1',
+        'PySide6>=6.8.3',
+    ]
 
 
 def test_executables():
